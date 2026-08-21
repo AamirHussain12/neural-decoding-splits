@@ -1,0 +1,63 @@
+{
+  "folds_used": [
+    "heldout_subject2",
+    "heldout_subject3",
+    "heldout_subject4",
+    "heldout_subject5",
+    "heldout_subject6",
+    "heldout_subject7"
+  ],
+  "protocol": "across_subject",
+  "results": [
+    {
+      "d_model": 16,
+      "n_layers": 1,
+      "patch_len": 32,
+      "n_tokens": 12,
+      "mean_accuracy": 0.4592592592592593,
+      "sd_accuracy": 0.0573775310549247,
+      "mean_train_accuracy": 0.8520833333333334,
+      "n_folds": 6
+    },
+    {
+      "d_model": 32,
+      "n_layers": 1,
+      "patch_len": 32,
+      "n_tokens": 12,
+      "mean_accuracy": 0.49629629629629624,
+      "sd_accuracy": 0.07908946853356526,
+      "mean_train_accuracy": 0.9291666666666666,
+      "n_folds": 6
+    },
+    {
+      "d_model": 64,
+      "n_layers": 2,
+      "patch_len": 32,
+      "n_tokens": 12,
+      "mean_accuracy": 0.5296296296296297,
+      "sd_accuracy": 0.069448148049388,
+      "mean_train_accuracy": 0.9787037037037037,
+      "n_folds": 6
+    },
+    {
+      "d_model": 32,
+      "n_layers": 1,
+      "patch_len": 64,
+      "n_tokens": 6,
+      "mean_accuracy": 0.5296296296296297,
+      "sd_accuracy": 0.05865431968838268,
+      "mean_train_accuracy": 0.963888888888889,
+      "n_folds": 6
+    },
+    {
+      "d_model": 32,
+      "n_layers": 1,
+      "patch_len": 128,
+      "n_tokens": 3,
+      "mean_accuracy": 0.5444444444444444,
+      "sd_accuracy": 0.052115730664704804,
+      "mean_train_accuracy": 0.9824074074074073,
+      "n_folds": 6
+    }
+  ]
+}

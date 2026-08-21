@@ -68,7 +68,9 @@ def train_transformer(xtr, ytr, xte, yte, seed=SEED, return_attn=False):
         else:
             logits, attn = model(xt), None
         pred = logits.argmax(1).numpy()
-    out = {"pred": pred, "n_params": model.n_params()}
+        # training accuracy from the same fitted model, to show the fit explicitly
+        train_pred = model(torch.from_numpy(xtr)).argmax(1).numpy()
+    out = {"pred": pred, "train_pred": train_pred, "n_params": model.n_params()}
     if return_attn:
         # mean attention paid to each time patch, averaged over queries and epochs
         out["attn"] = attn.mean(dim=1).numpy()
@@ -129,10 +131,35 @@ def folds_across_subject(meta):
         yield f"heldout_subject{s}", tr, te
 
 
+def folds_random_epoch_small(meta, n_repeats=5, seed=SEED + 1):
+    """`random_epoch`, but the training set is cut to the size of a block fold.
+
+    Added after the tuning subject showed that `within_subject_block` trains on ~30
+    epochs while `across_subject` trains on ~360. Without this control, a difference
+    between those two protocols could be a difference in how much data they get
+    rather than in what the split allows. Here the leak is present and the training
+    set is small, so it pairs with `within_subject_block`.
+    """
+    from sklearn.model_selection import StratifiedShuffleSplit
+    y = meta["y"]
+    n_train = int(np.median([len(tr) for _, tr, _ in folds_within_subject_block(meta)]))
+    rng = np.random.default_rng(seed)
+    splitter = StratifiedShuffleSplit(n_splits=n_repeats, test_size=0.2,
+                                      random_state=seed)
+    for i, (tr, te) in enumerate(splitter.split(np.zeros_like(y), y)):
+        # subsample the training pool, keeping the classes balanced
+        by_class = [tr[y[tr] == c] for c in (0, 1)]
+        per_class = max(1, n_train // 2)
+        picked = np.concatenate([rng.choice(idx, size=min(per_class, len(idx)),
+                                            replace=False) for idx in by_class])
+        yield f"repeat{i}", np.sort(picked), te
+
+
 PROTOCOLS = {
     "random_epoch": folds_random_epoch,
-    "within_subject_block": folds_within_subject_block,
     "across_subject": folds_across_subject,
+    "within_subject_block": folds_within_subject_block,
+    "random_epoch_small": folds_random_epoch_small,
 }
 
 
@@ -164,7 +191,8 @@ def run(data_path: pathlib.Path, out_path: pathlib.Path, tune_subject: int,
             want_attn = name == "within_subject_block"
             tf = train_transformer(xtr, ytr, xte, yte, return_attn=want_attn)
             row = {"fold": fold_name, "n_train": int(len(tr)),
-                   "transformer": scores(yte, tf["pred"])}
+                   "transformer": scores(yte, tf["pred"]),
+                   "transformer_train_accuracy": scores(ytr, tf["train_pred"])["accuracy"]}
             if want_attn:
                 attn_store[fold_name] = tf["attn"].mean(axis=0).tolist()
             if not skip_baseline:

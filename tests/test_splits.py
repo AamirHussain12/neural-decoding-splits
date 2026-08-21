@@ -7,6 +7,7 @@ import pytest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "src"))
 from run_experiment import (folds_across_subject, folds_random_epoch,   # noqa: E402
+                            folds_random_epoch_small,
                             folds_within_subject_block, standardise)
 
 
@@ -19,7 +20,8 @@ def meta():
 
 
 def test_every_protocol_has_disjoint_train_and_test(meta):
-    for fold_fn in (folds_random_epoch, folds_within_subject_block, folds_across_subject):
+    for fold_fn in (folds_random_epoch, folds_within_subject_block,
+                    folds_across_subject, folds_random_epoch_small):
         folds = list(fold_fn(meta))
         assert folds, f"{fold_fn.__name__} produced no folds"
         for name, train, test in folds:
@@ -48,6 +50,14 @@ def test_random_epoch_does_leak_runs_across_the_cut(meta):
         keys_test = {(s, r) for s, r in zip(meta["subject"][test], meta["run"][test])}
         leaked |= bool(keys_train & keys_test)
     assert leaked, "random_epoch is supposed to share runs across the cut"
+
+
+def test_size_matched_control_matches_the_block_protocol(meta):
+    """The control is only a control if its training set is the size it claims."""
+    block_sizes = [len(tr) for _, tr, _ in folds_within_subject_block(meta)]
+    for name, train, test in folds_random_epoch_small(meta, n_repeats=3):
+        assert abs(len(train) - int(np.median(block_sizes))) <= 1, len(train)
+        assert set(np.bincount(meta["y"][train], minlength=2)) != {0}
 
 
 def test_standardisation_uses_training_statistics_only():
